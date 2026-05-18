@@ -1,0 +1,366 @@
+(() => {
+  const markdownPathPattern = /\.(md|markdown|mdown|mkdn)(?:$|[?#])/i;
+
+  if (!markdownPathPattern.test(decodeURIComponent(window.location.pathname))) {
+    return;
+  }
+
+  const originalText = getOriginalText();
+  if (!originalText.trim()) {
+    return;
+  }
+
+  const state = {
+    rendered: true,
+    title: decodeURIComponent(window.location.pathname.split(/[\\/]/).pop() || "Markdown")
+  };
+
+  document.documentElement.classList.add("lmv-active");
+  document.title = state.title;
+  renderShell();
+
+  function getOriginalText() {
+    const pre = document.querySelector("body > pre");
+    if (pre) {
+      return pre.textContent || "";
+    }
+
+    return document.body ? document.body.innerText || document.body.textContent || "" : "";
+  }
+
+  function renderShell() {
+    const app = document.createElement("div");
+    app.className = "lmv-app";
+
+    const toolbar = document.createElement("header");
+    toolbar.className = "lmv-toolbar";
+
+    const title = document.createElement("div");
+    title.className = "lmv-title";
+    title.textContent = state.title;
+
+    const actions = document.createElement("div");
+    actions.className = "lmv-actions";
+
+    const toggle = document.createElement("button");
+    toggle.className = "lmv-button";
+    toggle.type = "button";
+    toggle.textContent = "Raw";
+    toggle.addEventListener("click", () => {
+      state.rendered = !state.rendered;
+      toggle.textContent = state.rendered ? "Raw" : "Render";
+      content.className = state.rendered ? "lmv-content markdown-body" : "lmv-content lmv-raw";
+      content.innerHTML = "";
+
+      if (state.rendered) {
+        content.append(...parseMarkdown(originalText));
+      } else {
+        const pre = document.createElement("pre");
+        pre.textContent = originalText;
+        content.append(pre);
+      }
+    });
+
+    const print = document.createElement("button");
+    print.className = "lmv-button";
+    print.type = "button";
+    print.textContent = "Print";
+    print.addEventListener("click", () => window.print());
+
+    actions.append(toggle, print);
+    toolbar.append(title, actions);
+
+    const content = document.createElement("main");
+    content.className = "lmv-content markdown-body";
+    content.append(...parseMarkdown(originalText));
+
+    app.append(toolbar, content);
+    document.body.replaceChildren(app);
+  }
+
+  function parseMarkdown(source) {
+    const lines = source.replace(/\r\n?/g, "\n").split("\n");
+    const nodes = [];
+    let paragraph = [];
+    let list = null;
+    let blockquote = [];
+    let table = [];
+    let i = 0;
+
+    const flushParagraph = () => {
+      if (!paragraph.length) return;
+      const p = document.createElement("p");
+      appendInline(p, paragraph.join(" ").trim());
+      nodes.push(p);
+      paragraph = [];
+    };
+
+    const flushList = () => {
+      if (!list) return;
+      nodes.push(list.element);
+      list = null;
+    };
+
+    const flushBlockquote = () => {
+      if (!blockquote.length) return;
+      const quote = document.createElement("blockquote");
+      parseMarkdown(blockquote.join("\n")).forEach((node) => quote.append(node));
+      nodes.push(quote);
+      blockquote = [];
+    };
+
+    const flushTable = () => {
+      if (table.length < 2 || !isTableDivider(table[1])) {
+        paragraph.push(...table);
+        table = [];
+        return;
+      }
+
+      const tableElement = document.createElement("table");
+      const thead = document.createElement("thead");
+      const tbody = document.createElement("tbody");
+      const headerRow = document.createElement("tr");
+
+      splitTableRow(table[0]).forEach((cell) => {
+        const th = document.createElement("th");
+        appendInline(th, cell.trim());
+        headerRow.append(th);
+      });
+
+      thead.append(headerRow);
+
+      table.slice(2).forEach((row) => {
+        const tr = document.createElement("tr");
+        splitTableRow(row).forEach((cell) => {
+          const td = document.createElement("td");
+          appendInline(td, cell.trim());
+          tr.append(td);
+        });
+        tbody.append(tr);
+      });
+
+      tableElement.append(thead, tbody);
+      nodes.push(tableElement);
+      table = [];
+    };
+
+    const flushAll = () => {
+      flushTable();
+      flushParagraph();
+      flushList();
+      flushBlockquote();
+    };
+
+    while (i < lines.length) {
+      const line = lines[i];
+      const trimmed = line.trim();
+
+      if (table.length && (!trimmed.includes("|") || isHorizontalRule(trimmed))) {
+        flushTable();
+      }
+
+      const fence = trimmed.match(/^(```|~~~)\s*([\w.+-]*)\s*$/);
+      if (fence) {
+        flushAll();
+        const fenceToken = fence[1];
+        const language = fence[2];
+        const code = [];
+        i += 1;
+
+        while (i < lines.length && !lines[i].trim().startsWith(fenceToken)) {
+          code.push(lines[i]);
+          i += 1;
+        }
+
+        const pre = document.createElement("pre");
+        const codeElement = document.createElement("code");
+        if (language) codeElement.className = `language-${language}`;
+        codeElement.textContent = code.join("\n");
+        highlightCodeElement(codeElement, language);
+        pre.append(codeElement);
+        nodes.push(pre);
+        i += 1;
+        continue;
+      }
+
+      if (!trimmed) {
+        flushAll();
+        i += 1;
+        continue;
+      }
+
+      if (isHorizontalRule(trimmed)) {
+        flushAll();
+        nodes.push(document.createElement("hr"));
+        i += 1;
+        continue;
+      }
+
+      if (trimmed.includes("|") && (table.length || isPotentialTableStart(lines, i))) {
+        flushParagraph();
+        flushList();
+        flushBlockquote();
+        table.push(trimmed);
+        i += 1;
+        continue;
+      }
+
+      const heading = trimmed.match(/^(#{1,6})\s+(.+)$/);
+      if (heading) {
+        flushAll();
+        const h = document.createElement(`h${heading[1].length}`);
+        appendInline(h, heading[2].replace(/\s+#+$/, ""));
+        nodes.push(h);
+        i += 1;
+        continue;
+      }
+
+      const quote = trimmed.match(/^>\s?(.*)$/);
+      if (quote) {
+        flushParagraph();
+        flushList();
+        blockquote.push(quote[1]);
+        i += 1;
+        continue;
+      }
+
+      const unordered = line.match(/^\s*[-*+]\s+(.+)$/);
+      const ordered = line.match(/^\s*\d+[.)]\s+(.+)$/);
+      if (unordered || ordered) {
+        flushParagraph();
+        flushBlockquote();
+        const type = ordered ? "ol" : "ul";
+        if (!list || list.type !== type) {
+          flushList();
+          list = { type, element: document.createElement(type) };
+        }
+
+        const li = document.createElement("li");
+        appendInline(li, (unordered || ordered)[1]);
+        list.element.append(li);
+        i += 1;
+        continue;
+      }
+
+      flushList();
+      flushBlockquote();
+      paragraph.push(trimmed);
+      i += 1;
+    }
+
+    flushAll();
+    return nodes;
+  }
+
+  function appendInline(parent, text) {
+    const pattern = /(!?\[[^\]]+\]\([^)]+\)|`[^`]+`|\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*|_[^_]+_|~~[^~]+~~)/g;
+    let lastIndex = 0;
+    let match;
+
+    while ((match = pattern.exec(text)) !== null) {
+      appendText(parent, text.slice(lastIndex, match.index));
+      appendInlineToken(parent, match[0]);
+      lastIndex = pattern.lastIndex;
+    }
+
+    appendText(parent, text.slice(lastIndex));
+  }
+
+  function appendText(parent, text) {
+    if (text) parent.append(document.createTextNode(text));
+  }
+
+  function appendInlineToken(parent, token) {
+    const link = token.match(/^(!?)\[([^\]]+)\]\(([^)]+)\)$/);
+    if (link) {
+      const isImage = Boolean(link[1]);
+      const label = link[2];
+      const url = link[3].trim();
+
+      if (!isSafeUrl(url)) {
+        appendText(parent, label);
+        return;
+      }
+
+      if (isImage) {
+        const img = document.createElement("img");
+        img.alt = label;
+        img.src = url;
+        parent.append(img);
+        return;
+      }
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.textContent = label;
+      a.rel = "noopener noreferrer";
+      parent.append(a);
+      return;
+    }
+
+    const wrappers = [
+      [/^`([^`]+)`$/, "code"],
+      [/^\*\*([^*]+)\*\*$/, "strong"],
+      [/^__([^_]+)__$/, "strong"],
+      [/^\*([^*]+)\*$/, "em"],
+      [/^_([^_]+)_$/, "em"],
+      [/^~~([^~]+)~~$/, "s"]
+    ];
+
+    for (const [regex, tag] of wrappers) {
+      const matched = token.match(regex);
+      if (matched) {
+        const element = document.createElement(tag);
+        element.textContent = matched[1];
+        parent.append(element);
+        return;
+      }
+    }
+
+    appendText(parent, token);
+  }
+
+  function highlightCodeElement(codeElement, language) {
+    if (!window.hljs) {
+      return;
+    }
+
+    try {
+      if (language && window.hljs.getLanguage(language)) {
+        window.hljs.highlightElement(codeElement);
+      } else {
+        const result = window.hljs.highlightAuto(codeElement.textContent || "");
+        codeElement.innerHTML = result.value;
+        codeElement.classList.add("hljs");
+      }
+    } catch (error) {
+      codeElement.textContent = codeElement.textContent || "";
+    }
+  }
+
+  function isSafeUrl(url) {
+    const trimmed = url.trim();
+
+    if (/^(javascript|data|vbscript):/i.test(trimmed)) {
+      return false;
+    }
+
+    return /^(https?:|file:|mailto:|#|\.{0,2}\/|[A-Za-z]:[\\/]|[^:]+$)/i.test(trimmed);
+  }
+
+  function isHorizontalRule(line) {
+    return /^([-*_])(?:\s*\1){2,}$/.test(line);
+  }
+
+  function isPotentialTableStart(lines, index) {
+    return index + 1 < lines.length && isTableDivider(lines[index + 1].trim());
+  }
+
+  function isTableDivider(line) {
+    return /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?$/.test(line);
+  }
+
+  function splitTableRow(line) {
+    return line.replace(/^\|/, "").replace(/\|$/, "").split("|");
+  }
+})();
