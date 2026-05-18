@@ -18,3 +18,7 @@ After that, drag a `.md` or `.markdown` file into Chrome. The file will render a
 - The renderer supports common Markdown: headings, paragraphs, links, images, lists, blockquotes, code fences, inline code, tables, and horizontal rules.
 - Code fences are highlighted with bundled `highlight.js`. Language labels like `js`, `ts`, `json`, `python`, `html`, `css`, `java`, `shell`, `yaml`, and `markdown` work when supported by the bundled build; unlabeled blocks use automatic detection.
 - Raw HTML inside Markdown is escaped instead of executed.
+
+---
+
+- Syntax highlighting powered by highlight.js.
