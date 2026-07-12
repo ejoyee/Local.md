@@ -11,6 +11,7 @@ Chrome extension that renders local Markdown files when they are opened with a `
 5. On the extension card, enable `Allow access to file URLs`.
 
 After that, drag a `.md` or `.markdown` file into Chrome. The file will render as Markdown, with `Raw` and `Print` buttons at the top.
+Drag either side of the rendered page to resize the reading width. Double-click a resize handle to reset it.
 
 ## Notes
 

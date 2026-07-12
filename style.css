@@ -57,14 +57,73 @@
   border-color: #afb8c1;
 }
 
-.lmv-content {
+.lmv-content-frame {
+  position: relative;
   box-sizing: border-box;
   width: min(100% - 32px, 920px);
+  max-width: calc(100% - 32px);
   margin: 32px auto;
+}
+
+.lmv-content {
+  box-sizing: border-box;
+  width: 100%;
   padding: 40px;
   background: #ffffff;
   border: 1px solid #d8dee4;
   border-radius: 8px;
+}
+
+.lmv-resize-handle {
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  z-index: 2;
+  width: 12px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.lmv-resize-handle::after {
+  position: absolute;
+  top: 50%;
+  width: 3px;
+  height: 44px;
+  border-radius: 999px;
+  background: #d0d7de;
+  content: "";
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.lmv-resize-handle:hover::after,
+.lmv-resize-handle:active::after,
+.lmv-resizing .lmv-resize-handle::after {
+  background: #0969da;
+  opacity: 1;
+}
+
+.lmv-resize-handle-left {
+  left: -6px;
+}
+
+.lmv-resize-handle-left::after {
+  left: 3px;
+}
+
+.lmv-resize-handle-right {
+  right: -6px;
+}
+
+.lmv-resize-handle-right::after {
+  right: 3px;
+}
+
+.lmv-resizing,
+.lmv-resizing body {
+  cursor: ew-resize;
+  user-select: none;
 }
 
 .markdown-body {
@@ -209,13 +268,21 @@
     padding: 10px 12px;
   }
 
-  .lmv-content {
+  .lmv-content-frame {
     width: 100%;
+    max-width: 100%;
     margin: 0;
+  }
+
+  .lmv-content {
     padding: 24px 18px;
     border-right: 0;
     border-left: 0;
     border-radius: 0;
+  }
+
+  .lmv-resize-handle {
+    display: none;
   }
 
   .markdown-body {
@@ -228,10 +295,16 @@
     display: none;
   }
 
+  .lmv-content-frame,
   .lmv-content {
     width: 100%;
+    max-width: 100%;
     margin: 0;
     padding: 0;
     border: 0;
+  }
+
+  .lmv-resize-handle {
+    display: none;
   }
 }

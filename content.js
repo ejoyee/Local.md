@@ -1,5 +1,8 @@
 (() => {
   const markdownPathPattern = /\.(md|markdown|mdown|mkdn)(?:$|[?#])/i;
+  const contentWidthStorageKey = "local-md-content-width";
+  const defaultContentWidth = 920;
+  const minContentWidth = 560;
   const allowedHtmlTags = new Set([
     "a",
     "abbr",
@@ -162,12 +165,86 @@
     actions.append(toggle, print);
     toolbar.append(title, actions);
 
+    const contentFrame = document.createElement("div");
+    contentFrame.className = "lmv-content-frame";
+    setContentFrameWidth(contentFrame, getStoredContentWidth());
+
+    const leftHandle = document.createElement("div");
+    leftHandle.className = "lmv-resize-handle lmv-resize-handle-left";
+    leftHandle.title = "Drag to resize";
+
+    const rightHandle = document.createElement("div");
+    rightHandle.className = "lmv-resize-handle lmv-resize-handle-right";
+    rightHandle.title = "Drag to resize";
+
     const content = document.createElement("main");
     content.className = "lmv-content markdown-body";
     content.append(...parseMarkdown(originalText));
 
-    app.append(toolbar, content);
+    contentFrame.append(leftHandle, content, rightHandle);
+    initializeResizableContentFrame(contentFrame);
+    app.append(toolbar, contentFrame);
     document.body.replaceChildren(app);
+  }
+
+  function initializeResizableContentFrame(frame) {
+    frame.addEventListener("dblclick", (event) => {
+      if (!event.target.classList.contains("lmv-resize-handle")) {
+        return;
+      }
+
+      setContentFrameWidth(frame, defaultContentWidth);
+      saveContentWidth(defaultContentWidth);
+    });
+
+    frame.querySelectorAll(".lmv-resize-handle").forEach((handle) => {
+      handle.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        handle.setPointerCapture(event.pointerId);
+        document.documentElement.classList.add("lmv-resizing");
+
+        const side = handle.classList.contains("lmv-resize-handle-left") ? "left" : "right";
+        const onPointerMove = (moveEvent) => {
+          const rect = frame.getBoundingClientRect();
+          const width = side === "left" ? rect.right - moveEvent.clientX : moveEvent.clientX - rect.left;
+          setContentFrameWidth(frame, width);
+        };
+        const onPointerUp = () => {
+          document.documentElement.classList.remove("lmv-resizing");
+          saveContentWidth(frame.getBoundingClientRect().width);
+          handle.removeEventListener("pointermove", onPointerMove);
+          handle.removeEventListener("pointerup", onPointerUp);
+          handle.removeEventListener("pointercancel", onPointerUp);
+        };
+
+        handle.addEventListener("pointermove", onPointerMove);
+        handle.addEventListener("pointerup", onPointerUp);
+        handle.addEventListener("pointercancel", onPointerUp);
+      });
+    });
+  }
+
+  function setContentFrameWidth(frame, width) {
+    const maxWidth = Math.max(minContentWidth, window.innerWidth - 32);
+    const nextWidth = Math.min(Math.max(width, minContentWidth), maxWidth);
+    frame.style.width = `${Math.round(nextWidth)}px`;
+  }
+
+  function getStoredContentWidth() {
+    try {
+      const stored = Number(window.localStorage.getItem(contentWidthStorageKey));
+      return Number.isFinite(stored) && stored > 0 ? stored : defaultContentWidth;
+    } catch (error) {
+      return defaultContentWidth;
+    }
+  }
+
+  function saveContentWidth(width) {
+    try {
+      window.localStorage.setItem(contentWidthStorageKey, String(Math.round(width)));
+    } catch (error) {
+      // Ignore storage failures on restricted file pages.
+    }
   }
 
   function parseMarkdown(source) {
