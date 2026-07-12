@@ -1,5 +1,97 @@
 (() => {
   const markdownPathPattern = /\.(md|markdown|mdown|mkdn)(?:$|[?#])/i;
+  const allowedHtmlTags = new Set([
+    "a",
+    "abbr",
+    "b",
+    "blockquote",
+    "br",
+    "caption",
+    "cite",
+    "code",
+    "col",
+    "colgroup",
+    "dd",
+    "del",
+    "details",
+    "div",
+    "dl",
+    "dt",
+    "em",
+    "figcaption",
+    "figure",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "hr",
+    "i",
+    "img",
+    "ins",
+    "kbd",
+    "li",
+    "mark",
+    "ol",
+    "p",
+    "pre",
+    "s",
+    "samp",
+    "small",
+    "span",
+    "strong",
+    "style",
+    "sub",
+    "summary",
+    "sup",
+    "table",
+    "tbody",
+    "td",
+    "tfoot",
+    "th",
+    "thead",
+    "tr",
+    "u",
+    "ul",
+    "var"
+  ]);
+  const allowedHtmlAttributes = new Set([
+    "align",
+    "alt",
+    "class",
+    "colspan",
+    "height",
+    "href",
+    "id",
+    "open",
+    "rowspan",
+    "src",
+    "style",
+    "title",
+    "width"
+  ]);
+  const blockHtmlTags = new Set([
+    "blockquote",
+    "details",
+    "div",
+    "dl",
+    "figure",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "hr",
+    "ol",
+    "p",
+    "pre",
+    "style",
+    "table",
+    "ul"
+  ]);
+  const voidHtmlTags = new Set(["br", "col", "hr", "img"]);
 
   if (!markdownPathPattern.test(decodeURIComponent(window.location.pathname))) {
     return;
@@ -196,6 +288,14 @@
         continue;
       }
 
+      if (isHtmlBlockStart(trimmed)) {
+        flushAll();
+        const block = collectHtmlBlock(lines, i);
+        nodes.push(...htmlToNodes(block.html));
+        i = block.nextIndex;
+        continue;
+      }
+
       if (trimmed.includes("|") && (table.length || isPotentialTableStart(lines, i))) {
         flushParagraph();
         flushList();
@@ -267,7 +367,7 @@
   }
 
   function appendText(parent, text) {
-    if (text) parent.append(document.createTextNode(text));
+    if (text) parent.append(...htmlToNodes(text));
   }
 
   function appendInlineToken(parent, token) {
@@ -320,6 +420,74 @@
     appendText(parent, token);
   }
 
+  function htmlToNodes(html) {
+    if (!html) {
+      return [];
+    }
+
+    const template = document.createElement("template");
+    template.innerHTML = html;
+    sanitizeHtml(template.content);
+    return Array.from(template.content.childNodes);
+  }
+
+  function sanitizeHtml(root) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
+    const elements = [];
+
+    while (walker.nextNode()) {
+      elements.push(walker.currentNode);
+    }
+
+    elements.forEach((element) => {
+      const tagName = element.localName.toLowerCase();
+
+      if (!allowedHtmlTags.has(tagName)) {
+        element.replaceWith(document.createTextNode(element.textContent || ""));
+        return;
+      }
+
+      Array.from(element.attributes).forEach((attribute) => {
+        const name = attribute.name.toLowerCase();
+        const value = attribute.value;
+
+        if (name.startsWith("on") || !allowedHtmlAttributes.has(name)) {
+          element.removeAttribute(attribute.name);
+          return;
+        }
+
+        if ((name === "href" || name === "src") && !isSafeUrl(value)) {
+          element.removeAttribute(attribute.name);
+          return;
+        }
+
+        if (name === "style") {
+          const safeStyle = sanitizeCss(value);
+          if (safeStyle) {
+            element.setAttribute("style", safeStyle);
+          } else {
+            element.removeAttribute(attribute.name);
+          }
+        }
+      });
+
+      if (tagName === "a") {
+        element.setAttribute("rel", "noopener noreferrer");
+      }
+
+      if (tagName === "style") {
+        element.textContent = sanitizeCss(element.textContent || "");
+      }
+    });
+  }
+
+  function sanitizeCss(css) {
+    return css
+      .replace(/@import[^;]+;?/gi, "")
+      .replace(/expression\s*\([^)]*\)/gi, "")
+      .replace(/url\s*\(\s*(['"]?)\s*(?:javascript|data|vbscript):[^)]*\1\s*\)/gi, "");
+  }
+
   function highlightCodeElement(codeElement, language) {
     if (!window.hljs) {
       return;
@@ -346,6 +514,38 @@
     }
 
     return /^(https?:|file:|mailto:|#|\.{0,2}\/|[A-Za-z]:[\\/]|[^:]+$)/i.test(trimmed);
+  }
+
+  function isHtmlBlockStart(line) {
+    const matched = line.match(/^<\/?([A-Za-z][A-Za-z0-9:-]*)(?:\s|>|\/>)/);
+    return Boolean(matched && blockHtmlTags.has(matched[1].toLowerCase()));
+  }
+
+  function collectHtmlBlock(lines, index) {
+    const firstLine = lines[index].trim();
+    const matched = firstLine.match(/^<([A-Za-z][A-Za-z0-9:-]*)(?:\s|>|\/>)/);
+    if (!matched) {
+      return { html: firstLine, nextIndex: index + 1 };
+    }
+
+    const tagName = matched[1].toLowerCase();
+    const html = [lines[index]];
+    let nextIndex = index + 1;
+
+    if (voidHtmlTags.has(tagName) || firstLine.endsWith("/>") || firstLine.match(new RegExp(`</${tagName}>`, "i"))) {
+      return { html: html.join("\n"), nextIndex };
+    }
+
+    while (nextIndex < lines.length) {
+      html.push(lines[nextIndex]);
+      if (lines[nextIndex].match(new RegExp(`</${tagName}>`, "i"))) {
+        nextIndex += 1;
+        break;
+      }
+      nextIndex += 1;
+    }
+
+    return { html: html.join("\n"), nextIndex };
   }
 
   function isHorizontalRule(line) {

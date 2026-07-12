@@ -15,9 +15,10 @@ After that, drag a `.md` or `.markdown` file into Chrome. The file will render a
 ## Notes
 
 - Chrome blocks extensions from reading `file:///` pages until `Allow access to file URLs` is enabled.
-- The renderer supports common Markdown: headings, paragraphs, links, images, lists, blockquotes, code fences, inline code, tables, and horizontal rules.
+- The renderer supports common Markdown: headings, paragraphs, links, images, lists, blockquotes, code fences, inline code, tables, horizontal rules, and sanitized inline/block HTML.
+- Common HTML formatting such as `<br>`, `<span style="...">`, `<details>`, `<table>`, `<div>`, and `<style>` is rendered. Unsafe tags, event handlers, imports, and script-like URLs are stripped.
 - Code fences are highlighted with bundled `highlight.js`. Language labels like `js`, `ts`, `json`, `python`, `html`, `css`, `java`, `shell`, `yaml`, and `markdown` work when supported by the bundled build; unlabeled blocks use automatic detection.
-- Raw HTML inside Markdown is escaped instead of executed.
+- Code fences and inline code still render their contents as text, so HTML examples inside code blocks are not executed.
 
 ---
 
