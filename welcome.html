@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>시작하기 · Local.md</title>
+  <link rel="icon" href="md_preview.png">
+  <link rel="stylesheet" href="welcome.css">
+  <script src="welcome.js" defer></script>
+</head>
+<body>
+  <div class="page">
+    <header class="brand"><img src="md_preview.png" alt="" width="28" height="28"><span>Local.md</span><span class="brand-note">로컬 마크다운 뷰어</span></header>
+    <main>
+      <section class="intro" aria-labelledby="heading">
+        <div id="status" class="status" role="status"><span class="status-dot" aria-hidden="true"></span><span id="status-text">설정 확인 중</span></div>
+        <h1 id="heading">마크다운을 읽기 전,<br>설정 하나만.</h1>
+        <p id="description" class="description">내 컴퓨터의 마크다운을 크롬에서 보려면<br class="desktop-break"> 파일 URL 접근을 한 번 허용해 주세요.</p>
+        <div class="actions">
+          <button id="open-settings" class="button primary" type="button">확장 프로그램 설정 열기<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></button>
+          <button id="recheck" class="button text-button" type="button">설정 확인하기</button>
+          <button id="close" class="button text-button" type="button" hidden>안내 닫기</button>
+        </div>
+        <p id="feedback" class="feedback" role="status"></p>
+        <p class="privacy">파일은 내 컴퓨터에서 처리됩니다.<br>문서 내용을 서버로 보내지 않아요.</p>
+      </section>
+      <aside class="guide" aria-label="파일 접근 설정 안내">
+        <div id="setup-guide">
+          <h2>이렇게 켜 주세요</h2>
+          <ol class="steps">
+            <li><span>확장 프로그램 설정을 엽니다.</span></li>
+            <li><span><strong>파일 URL에 대한 액세스 허용</strong>을 켭니다.</span></li>
+          </ol>
+          <figure class="setting-example">
+            <figcaption>크롬 설정 화면 예시</figcaption>
+            <div class="setting-row"><span>파일 URL에 대한<br>액세스 허용</span><span class="example-switch" aria-label="켜진 스위치 예시"><span></span></span></div>
+          </figure>
+          <p class="guide-note">스위치는 크롬 설정에서 직접 켜야 해요.<br>허용하면 준비 완료 안내가 다시 열립니다.</p>
+        </div>
+        <div id="ready-guide" hidden>
+          <div class="ready-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 12 4 4L19 6"/></svg></div>
+          <h2>파일을 끌어 놓으면 끝.</h2>
+          <p class="ready-description">Finder나 파일 탐색기에서 마크다운 파일을<br class="desktop-break"> 크롬 창으로 끌어 놓으세요.</p>
+          <div class="file-example"><svg width="26" height="30" viewBox="0 0 24 28" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M14 2H3v24h18V9l-7-7Z"/><path d="M14 2v7h7M7 16h10M7 20h7"/></svg><span>내 문서<span class="file-extension">.md</span></span><span class="file-format">.md · .markdown</span></div>
+          <p class="guide-note">이미 열어 둔 파일은 새로고침해 주세요.<br>상단의 Raw로 원문을, Print로 인쇄 화면을 볼 수 있어요.</p>
+        </div>
+      </aside>
+    </main>
+    <footer><span>익숙한 파일을, 읽기 좋은 문서로.</span><span>설정 안내는 확장 아이콘으로 다시 열 수 있어요.</span></footer>
+  </div>
+</body>
+</html>
