@@ -1,6 +1,6 @@
 async function openWelcome() {
   try {
-    await chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") });
+    await chrome.tabs.create({ url: chrome.runtime.getURL("welcome/welcome.html") });
   } catch (error) {
     console.error("Local.md 안내 화면을 열지 못했습니다.", error);
   }
