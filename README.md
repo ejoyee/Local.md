@@ -7,7 +7,7 @@ Chrome extension that renders local Markdown files when they are opened with a `
 1. Open `chrome://extensions`.
 2. Enable `Developer mode`.
 3. Click `Load unpacked`.
-4. Select this folder: `local-markdown-viewer`.
+4. Select the repository root folder: `Local.md` (the folder containing `manifest.json`).
 5. The welcome page opens on first installation. Click the settings button and enable `Allow access to file URLs` in Chrome. Chrome reloads the extension when file access changes. After you enable access from the setup flow, the ready page reopens automatically.
    - Unpacked installations may already have access; in that case the welcome page shows that you are ready.
    - Click the extension toolbar icon to reopen this guide at any time.
@@ -33,3 +33,31 @@ Drag either side of the rendered page to resize the reading width. Double-click 
 Load this repository with `Load unpacked` in `chrome://extensions`. If it is already loaded, click Reload, then click the Local.md toolbar icon to open the guide. To test the setup flow, turn file URL access off, reopen the guide from the toolbar icon, click its settings button, then enable file URL access: the ready page should reopen automatically. With access enabled, drag a local `.md` file into Chrome; refresh any file tabs that were open before granting access.
 
 The `storage` permission saves only whether the file-access setup is in progress, so it can resume after Chrome reloads the extension. It does not store document contents.
+
+## Project structure
+
+```text
+Local.md/
+├── manifest.json
+├── README.md
+├── PRIVACY.md
+├── LICENSES.md
+├── .gitignore
+├── background.js
+├── viewer/
+│   ├── content.js
+│   └── style.css
+├── welcome/
+│   ├── welcome.html
+│   ├── welcome.css
+│   └── welcome.js
+├── assets/
+│   └── md_preview.png
+└── vendor/
+    ├── highlight.min.js
+    └── github-dark.min.css
+```
+
+Load and package the repository root, keeping `manifest.json` at the ZIP root. The `viewer`, `welcome`, `assets`, and `vendor` folders must retain their relative paths.
+
+See [PRIVACY.md](PRIVACY.md) for document processing and local settings storage details.
