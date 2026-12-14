@@ -1,40 +1,68 @@
-# Local Markdown Viewer
+# Local.md
 
-Chrome extension that renders local Markdown files when they are opened with a `file:///.../*.md` URL.
+내 컴퓨터의 Markdown 파일을 Chrome에서 읽기 좋은 문서로 보여 주는 확장 프로그램입니다. `.md` 파일을 Chrome 창에 끌어 놓으면 제목, 목록, 표, 코드 등을 서식에 맞춰 미리 볼 수 있습니다.
 
-## Install
+## 처음 사용하기
 
-1. Open `chrome://extensions`.
-2. Enable `Developer mode`.
-3. Click `Load unpacked`.
-4. Select the repository root folder: `Local.md` (the folder containing `manifest.json`).
-5. The welcome page opens on first installation. Click the settings button and enable `Allow access to file URLs` in Chrome. Chrome reloads the extension when file access changes. After you enable access from the setup flow, the ready page reopens automatically.
-   - Unpacked installations may already have access; in that case the welcome page shows that you are ready.
-   - Click the extension toolbar icon to reopen this guide at any time.
-   - Normal updates or reloads do not open a welcome tab. A pending setup flow can resume after file access is granted.
+1. 확장 프로그램을 설치하면 시작 안내 화면이 열립니다.
+2. **확장 프로그램 설정 열기**를 누릅니다.
+3. 설정 화면을 아래로 내려 **파일 URL에 대한 액세스 허용**을 켭니다.
+4. 준비 완료 안내가 표시되면 Markdown 파일을 Chrome 창에 끌어 놓습니다.
 
-After that, drag a `.md` or `.markdown` file into Chrome. The file will render as Markdown, with `Raw` and `Print` buttons at the top.
-Drag either side of the rendered page to resize the reading width. Double-click a resize handle to reset it.
+이미 파일 접근이 허용되어 있다면 바로 사용할 수 있습니다. 안내는 Chrome 툴바의 Local.md 아이콘을 눌러 다시 열 수 있습니다.
 
-## Notes
+Chrome은 파일 접근 권한이 바뀌면 확장 프로그램을 다시 로드합니다. 안내 화면을 통해 설정을 시작했다면 권한 허용 후 준비 완료 안내가 다시 열립니다. 일반적인 업데이트나 새로고침에서는 안내 화면을 자동으로 열지 않습니다.
 
-- Chrome blocks extensions from reading `file:///` pages until `Allow access to file URLs` is enabled.
-- The renderer supports common Markdown: headings, paragraphs, links, images, lists, blockquotes, code fences, inline code, tables, horizontal rules, and sanitized inline/block HTML.
-- Common HTML formatting such as `<br>`, `<span style="...">`, `<details>`, `<table>`, `<div>`, and `<style>` is rendered. Unsafe tags, event handlers, imports, and script-like URLs are stripped.
-- Code fences are highlighted with bundled `highlight.js`. Language labels like `js`, `ts`, `json`, `python`, `html`, `css`, `java`, `shell`, `yaml`, and `markdown` work when supported by the bundled build; unlabeled blocks use automatic detection.
-- Code fences and inline code still render their contents as text, so HTML examples inside code blocks are not executed.
+권한을 허용하기 전에 열어 둔 Markdown 파일은 새로고침해 주세요.
 
----
+## 주요 기능
 
-- Syntax highlighting powered by highlight.js.
+- 제목, 문단, 목록, 인용문, 링크, 이미지, 표, 구분선 등 기본 Markdown 서식 표시
+- 코드 블록 구문 강조
+- **Raw / Render** 버튼으로 원문과 미리보기 전환
+- **Print** 버튼으로 인쇄
+- 문서 양쪽 가장자리를 드래그해 읽기 너비 조절
+- 너비 조절 영역을 두 번 클릭해 기본 너비로 초기화
 
-## Try the setup flow locally
+`.md`, `.markdown`, `.mdown`, `.mkdn` 확장자를 지원합니다. 파일은 `file:///` 주소로 열려 있어야 합니다.
 
-Load this repository with `Load unpacked` in `chrome://extensions`. If it is already loaded, click Reload, then click the Local.md toolbar icon to open the guide. To test the setup flow, turn file URL access off, reopen the guide from the toolbar icon, click its settings button, then enable file URL access: the ready page should reopen automatically. With access enabled, drag a local `.md` file into Chrome; refresh any file tabs that were open before granting access.
+## 개발용으로 설치하기
 
-The `storage` permission saves only whether the file-access setup is in progress, so it can resume after Chrome reloads the extension. It does not store document contents.
+1. Chrome 주소창에 `chrome://extensions`를 입력합니다.
+2. **개발자 모드**를 켭니다.
+3. **압축해제된 확장 프로그램 로드**를 누릅니다.
+4. `manifest.json`이 있는 저장소 최상위 폴더인 `Local.md`를 선택합니다.
+5. 시작 안내에 따라 파일 접근을 허용합니다.
 
-## Project structure
+압축해제 방식으로 설치한 확장은 파일 접근이 이미 허용되어 있을 수 있습니다. 이미 로드한 코드를 수정했다면 확장 프로그램 관리 화면에서 새로고침한 뒤, Local.md 아이콘을 눌러 안내를 열어 주세요.
+
+### 파일 접근 설정 흐름 확인하기
+
+1. 확장 프로그램의 세부정보에서 파일 URL 접근을 끕니다.
+2. Local.md 아이콘으로 안내를 다시 엽니다.
+3. 안내의 설정 버튼을 누른 뒤 파일 URL 접근을 켭니다.
+4. 준비 완료 안내가 다시 열리는지 확인합니다.
+5. 로컬 Markdown 파일을 Chrome으로 열어 미리보기와 원문 전환을 확인합니다.
+
+## 문서 표시 방식
+
+코드 블록은 함께 포함된 `highlight.js`로 구문을 강조합니다. `js`, `ts`, `json`, `python`, `html`, `css`, `java`, `shell`, `yaml`, `markdown` 등의 언어 표시는 포함된 라이브러리가 지원하는 범위에서 적용됩니다. 언어를 지정하지 않으면 자동 감지를 사용합니다.
+
+Markdown 안의 `<br>`, `<span style="...">`, `<details>`, `<table>`, `<div>`, `<style>` 등은 허용된 범위에서 표시합니다. 허용하지 않는 태그, 이벤트 속성, CSS 가져오기 및 스크립트 실행에 사용될 수 있는 URL은 제거하거나 텍스트로 바꿉니다.
+
+코드 블록과 인라인 코드에 적힌 HTML은 실행하지 않고 텍스트로 표시합니다.
+
+## 권한과 개인정보
+
+- **파일 URL 접근:** 사용자가 Chrome에서 연 로컬 Markdown 파일을 표시하기 위해 필요합니다.
+- **storage 권한:** 파일 접근 설정의 진행 여부를 기기에 저장해 Chrome이 확장 프로그램을 다시 로드해도 안내를 이어가기 위해 사용합니다. 준비 완료 안내를 열기 전에 진행 상태를 삭제하며, 여기에 문서 내용은 저장하지 않습니다.
+- **읽기 너비:** 사용자가 조절한 너비를 페이지의 `localStorage`에 저장합니다.
+
+문서는 사용자 기기에서 처리하며 개발자의 서버로 전송하지 않습니다. 문서에 외부 이미지가 포함되어 있으면 브라우저가 해당 이미지 서버에 요청할 수 있습니다.
+
+자세한 내용은 [개인정보처리방침](PRIVACY.md)을 확인해 주세요.
+
+## 폴더 구조
 
 ```text
 Local.md/
@@ -58,6 +86,14 @@ Local.md/
     └── github-dark.min.css
 ```
 
-Load and package the repository root, keeping `manifest.json` at the ZIP root. The `viewer`, `welcome`, `assets`, and `vendor` folders must retain their relative paths.
+- `background.js`: 최초 설치와 툴바 아이콘 클릭 시 안내 열기, 설정 흐름 재개
+- `viewer/`: Markdown 렌더링과 뷰어 스타일
+- `welcome/`: 설치 및 파일 접근 설정 안내
+- `assets/`: 확장 프로그램 아이콘
+- `vendor/`: 함께 배포하는 외부 라이브러리
 
-See [PRIVACY.md](PRIVACY.md) for document processing and local settings storage details.
+확장 프로그램 로드와 ZIP 패키징은 저장소 최상위를 기준으로 합니다. ZIP의 최상위에 `manifest.json`이 있어야 하며, 각 폴더의 상대 경로를 유지해야 합니다.
+
+## 외부 라이브러리
+
+코드 구문 강조에 `highlight.js`를 사용합니다. 라이선스 정보는 [LICENSES.md](LICENSES.md)를 확인해 주세요.
